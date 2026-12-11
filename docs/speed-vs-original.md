@@ -15,7 +15,7 @@ Short version:
 | Nodes per second | 1.74–1.79 M | **1.95–2.29 M** | **+12 to +28 %** |
 | Time to reach depth 12 / 14 / 16 (Stockfish benchmark positions) | 450 / 1,040 / 2,750 ms | 14 / 43 / 93 ms | **24–32 times sooner** |
 | Depth reached in 10 s | 20.7 | 36.5 | |
-| Strength, 140 games head to head, 10 s + 0.1 s | | 138 / 140 | **+940 Elo** ([strength.md](strength.md) §3) |
+| Strength, 200 games head to head, 10 s + 0.1 s | | 192.5 / 200 (185 wins, 15 draws, 0 losses) | **+880 Elo** in the round robin ([strength.md](strength.md) §4; the slower build of §3: +940) |
 | Win at Chess, solved in 5 s | **296 / 300** | 286 / 300 | the original is better |
 
 Phalanx's evaluation is the same in both, value for value. In the original it is a lean C program working on its own
@@ -103,7 +103,7 @@ Phalanx BB chose instead:
 The likely reason is the search, not the evaluation (the two evaluations are the same): Phalanx's search extends
 checks, recaptures, pawn pushes and entries into pawn endgames generously (`evaluate.c`, `CHECK_EXTENSIONS` and the
 others), so a forcing sacrifice a few moves deep is seen quickly, while Stockfish's search reduces and prunes such
-lines harder and needs more time on some of them. In games the deeper search wins by far (+940 Elo); in this old
+lines harder and needs more time on some of them. In games the deeper search wins by far (+880 Elo); in this old
 tactics test the original keeps an edge.
 
 Commands:
