@@ -1,0 +1,128 @@
+# Builds Phalanx BB on Linux, macOS and Windows with plain `make`, checks the bench node count (the engine's
+# signature: an unchanged engine always searches the same number of nodes) and keeps the binaries as artifacts.
+# Pushing a tag `v*` (e.g. `git tag v1.0 && git push origin v1.0`) also packs every binary with the licence and the
+# README and publishes them as a GitHub release of that tag (docs/building.md §4).
+name: build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  BENCH: 3126235   # "Nodes searched" of `bench` (16 MB hash, 1 thread, depth 13, Stockfish's 47 positions)
+
+jobs:
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux builds are linked statically, so they run on any distribution, old or new.
+          - { os: ubuntu-latest,    comp: gcc,   arch: x86-64,        ldflags: -static, name: linux-x86-64 }
+          - { os: ubuntu-latest,    comp: gcc,   arch: x86-64-popcnt, ldflags: -static, name: linux-x86-64-popcnt }
+          - { os: ubuntu-latest,    comp: gcc,   arch: x86-64-bmi2,   ldflags: -static, name: linux-x86-64-bmi2 }
+          - { os: ubuntu-latest,    comp: clang, arch: x86-64-popcnt, ldflags: "",      name: linux-x86-64-popcnt-clang, test_only: true }
+          - { os: ubuntu-24.04-arm, comp: gcc,   arch: armv8,         ldflags: -static, name: linux-armv8 }
+          - { os: macos-latest,     comp: clang, arch: apple-silicon, ldflags: "",      name: macos-apple-silicon }
+          - { os: macos-15-intel,   comp: clang, arch: x86-64-popcnt, ldflags: "",      name: macos-x86-64-popcnt }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: build
+        run: make -C src -j4 build ARCH=${{ matrix.arch }} COMP=${{ matrix.comp }} EXTRALDFLAGS="${{ matrix.ldflags }}"
+      - name: bench
+        run: |
+          cd src
+          ./phalanx-bb bench 2>&1 | tee bench.txt
+          grep -q "Nodes searched  : $BENCH" bench.txt
+      - name: uci
+        run: printf 'uci\nisready\nposition startpos\ngo depth 10\nquit\n' | src/phalanx-bb | grep -E "uciok|readyok|bestmove"
+      - name: pack
+        if: ${{ !matrix.test_only }}
+        run: |
+          d=phalanx-bb-${{ matrix.name }}
+          mkdir "$d"
+          cp src/phalanx-bb "$d/phalanx-bb-${{ matrix.name }}"
+          strip "$d/phalanx-bb-${{ matrix.name }}" || true
+          cp README.md Copying.txt AUTHORS "$d/"
+          tar -czf "$d.tar.gz" "$d"      # tar keeps the executable bit (a bare artifact loses it)
+      - uses: actions/upload-artifact@v4
+        if: ${{ !matrix.test_only }}
+        with:
+          name: phalanx-bb-${{ matrix.name }}
+          path: phalanx-bb-${{ matrix.name }}.tar.gz
+
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86-64, x86-64-popcnt, x86-64-bmi2]
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: make mingw-w64-x86_64-gcc git zip
+      - name: build
+        run: make -C src -j4 build ARCH=${{ matrix.arch }} COMP=gcc
+      - name: bench
+        run: |
+          cd src
+          ./phalanx-bb.exe bench 2>&1 | tee bench.txt
+          grep -q "Nodes searched  : $BENCH" bench.txt
+      - name: pack
+        run: |
+          d=phalanx-bb-windows-${{ matrix.arch }}
+          mkdir "$d"
+          cp src/phalanx-bb.exe "$d/phalanx-bb-windows-${{ matrix.arch }}.exe"
+          strip "$d/phalanx-bb-windows-${{ matrix.arch }}.exe"
+          cp README.md Copying.txt AUTHORS "$d/"
+          zip -r "$d.zip" "$d"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phalanx-bb-windows-${{ matrix.arch }}
+          path: phalanx-bb-windows-${{ matrix.arch }}.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [unix, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: checksums
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat > notes.md <<EOF
+          Phalanx BB ${TAG#v}: Stockfish 19's search with Phalanx XXV's evaluation (bitboards, every value as the original), no neural network. UCI.
+
+          | File | For |
+          |---|---|
+          | \`windows-x86-64-bmi2\` | Windows, Intel Haswell (2013) or later, AMD Zen 3 (2020) or later — fastest |
+          | \`windows-x86-64-popcnt\` | Windows, almost any PC since 2009 (and AMD before Zen 3) |
+          | \`windows-x86-64\` | Windows, any 64-bit PC |
+          | \`linux-x86-64-bmi2\` / \`-popcnt\` / \`x86-64\` | Linux, the same three choices (static: any distribution) |
+          | \`linux-armv8\` | Linux on 64-bit ARM (Raspberry Pi 4/5, ARM servers) |
+          | \`macos-apple-silicon\` | Mac with M1 or later |
+          | \`macos-x86-64-popcnt\` | Mac with an Intel processor |
+
+          Every binary was checked by CI: \`bench\` gives ${BENCH} nodes. SHA-256 of every file: \`SHA256SUMS.txt\`.
+          macOS: the binaries are not signed; if Gatekeeper refuses, run \`xattr -d com.apple.quarantine phalanx-bb-macos-*\`.
+          EOF
+          sed -i 's/^          //' notes.md
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "Phalanx BB ${TAG#v}" --notes-file notes.md

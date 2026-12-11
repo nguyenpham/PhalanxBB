@@ -1,0 +1,4 @@
+# build output
+*.o
+src/phalanx-bb
+src/phalanx-bb.exe
