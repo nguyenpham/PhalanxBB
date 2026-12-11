@@ -27,12 +27,17 @@ jobs:
           - { os: ubuntu-latest,    comp: clang, arch: x86-64-popcnt, ldflags: "",      name: linux-x86-64-popcnt-clang, test_only: true }
           - { os: ubuntu-24.04-arm, comp: gcc,   arch: armv8,         ldflags: -static, name: linux-armv8 }
           - { os: macos-latest,     comp: clang, arch: apple-silicon, ldflags: "",      name: macos-apple-silicon }
-          - { os: macos-15-intel,   comp: clang, arch: x86-64-popcnt, ldflags: "",      name: macos-x86-64-popcnt }
+          # Intel Macs: cross-compiled on the Apple Silicon runner (GitHub's Intel Mac runners never picked the job up,
+          # 2026-12-12) and benched there under Rosetta 2.
+          - { os: macos-latest,     comp: clang, arch: x86-64-popcnt, ldflags: "-arch x86_64 -mmacosx-version-min=10.15", cxxflags: "-arch x86_64 -mmacosx-version-min=10.15", rosetta: true, name: macos-x86-64-popcnt }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: rosetta
+        if: ${{ matrix.rosetta }}
+        run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
       - name: build
-        run: make -C src -j4 build ARCH=${{ matrix.arch }} COMP=${{ matrix.comp }} EXTRALDFLAGS="${{ matrix.ldflags }}"
+        run: make -C src -j4 build ARCH=${{ matrix.arch }} COMP=${{ matrix.comp }} EXTRALDFLAGS="${{ matrix.ldflags }}" EXTRACXXFLAGS="${{ matrix.cxxflags }}"
       - name: bench
         run: |
           cd src

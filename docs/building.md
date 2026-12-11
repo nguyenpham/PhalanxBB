@@ -52,7 +52,7 @@ MinGW64 g++ 16.2 (`x86-64-popcnt`, static `.exe` run from cmd and Git Bash).
 | `ubuntu-latest` | GCC `x86-64`, `x86-64-popcnt`, `x86-64-bmi2` (linked statically: they run on any Linux distribution); Clang `x86-64-popcnt` (a compiler check only, not released) |
 | `ubuntu-24.04-arm` | GCC `armv8` (static) |
 | `macos-latest` | Clang `apple-silicon` |
-| `macos-15-intel` | Clang `x86-64-popcnt` (Macs with an Intel processor) |
+| `macos-latest` | Clang `x86-64-popcnt` for Macs with an Intel processor: cross-compiled with `-arch x86_64 -mmacosx-version-min=10.15`, benched under Rosetta 2 (GitHub's `macos-15-intel` runners never took the job on 2026-12-12: "not acquired by Runner … after multiple attempts") |
 | `windows-latest` (MSYS2 MinGW64) | GCC `x86-64`, `x86-64-popcnt`, `x86-64-bmi2` (static `.exe`) |
 
 Each job also runs a short UCI session, strips the binary and packs it with `README.md`, `Copying.txt` and `AUTHORS`
