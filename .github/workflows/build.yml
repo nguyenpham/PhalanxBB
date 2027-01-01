@@ -45,6 +45,8 @@ jobs:
           grep -q "Nodes searched  : $BENCH" bench.txt
       - name: uci
         run: printf 'uci\nisready\nposition startpos\ngo depth 10\nquit\n' | src/phalanx-bb | grep -E "uciok|readyok|bestmove"
+      - name: options of the original Phalanx (Arena) do not end the engine
+        run: printf 'uci\nisready\nquit\n' | src/phalanx-bb -l+ -t32768 -r900 | grep readyok
       - name: pack
         if: ${{ !matrix.test_only }}
         run: |

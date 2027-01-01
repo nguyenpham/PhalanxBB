@@ -82,3 +82,8 @@ go depth 20
 eval
 quit
 ```
+
+A command on the command line (`phalanx-bb bench`) is run once, then the engine exits. Options that start with `-` are
+ignored (after 1.0). **In 1.0 they made the engine exit at once**: Arena was seen starting it with the original
+Phalanx's `-l+ -t32768 -r900` (TalkChess, 2026-12-31), and it then waited for an answer to `uci` that never came. With
+1.0, clear the engine's command-line parameters in the GUI.

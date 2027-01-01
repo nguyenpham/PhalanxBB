@@ -30,6 +30,7 @@ Everything that belongs to the neural network is **removed**, not disabled: abou
 | `Eval::evaluate(pos)` = Phalanx's value × 208 / 100, clamped to the non-tablebase range; `Eval::init()` | `evaluate.h/.cpp`, `main.cpp` |
 | `eval` prints Phalanx's score; `phalanxeval <file>` prints Phalanx's score of every FEN of a file | `evaluate.cpp`, `uci.cpp` |
 | Scores to the GUI in Phalanx's own centipawns (`to_cp`) | `uci.cpp` |
+| Command-line options (`-l+ -t32768 -r900`, the original Phalanx's, which Arena passes) are ignored and the engine waits for UCI commands; Stockfish, and Phalanx BB 1.0, take them as one unknown command and exit | `uci.cpp` |
 | Name and version ("Phalanx BB 1.0"), authors, help text | `misc.cpp`, `uci.cpp` |
 | Tools: `gen_tables.py`, `check_eval.py`, `phalanx_evalfen.c`, `random_endgames.py` | `tools/` |
 | CI on Linux, macOS, Windows | `.github/workflows/build.yml` |

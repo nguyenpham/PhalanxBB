@@ -98,9 +98,20 @@ void UCIEngine::loop() {
     for (int i = 1; i < cli.argc; ++i)
         cmd += std::string(cli.argv[i]) + " ";
 
+    // Phalanx BB: a GUI may still start the engine with the options of the original Phalanx, an XBoard engine
+    // (Arena: "-l+ -t32768 -r900"). Taken as a one-shot command they ended the engine before the GUI's "uci".
+    // Options are ignored; commands (bench, ...) and --help, --license stay one-shot.
+    bool oneShot = cli.argc > 1;
+    if (oneShot && cli.argv[1][0] == '-' && std::string(cli.argv[1]) != "--help"
+        && std::string(cli.argv[1]) != "--license")
+    {
+        print_info_string("Ignored command-line options: " + cmd);
+        oneShot = false;
+    }
+
     do
     {
-        if (cli.argc == 1
+        if (!oneShot
             && !getline(std::cin, cmd))  // Wait for an input or an end-of-file (EOF) indication
             cmd = "quit";
 
@@ -179,7 +190,7 @@ void UCIEngine::loop() {
             sync_cout << "Unknown command: '" << cmd << "'. Type help for more information."
                       << sync_endl;
 
-    } while (token != "quit" && cli.argc <= 1);  // The command-line arguments are one-shot
+    } while (token != "quit" && !oneShot);  // The command-line arguments are one-shot
 }
 
 Search::LimitsType UCIEngine::parse_limits(std::istream& is) {
