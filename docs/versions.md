@@ -108,3 +108,10 @@ network and carried all of its code. Phalanx BB is built from **pristine Stockfi
 only evaluation and every piece of NNUE code removed ([changes-from-stockfish.md](changes-from-stockfish.md)). Its
 `bench` gives the same 3,126,235 nodes as the research engine's PhalanxBB, and the same values on all test
 positions — it is the same evaluation behind the same search.
+
+## 5. Releases
+
+| Version | Date | Changes |
+|---|---|---|
+| 1.0 | 2026-12-11 | first release |
+| 1.0.1 | 2027-01-02 | starts under GUIs that pass the original Phalanx's command-line options (Arena: `-l+ -t32768 -r900`): they are ignored; 1.0 exited. Search, evaluation and speed unchanged (`bench` 3,126,235) |

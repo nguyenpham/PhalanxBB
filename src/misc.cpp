@@ -56,7 +56,7 @@ namespace {
 // Version number or dev.
 // Phalanx BB: the engine's name and version (one place, for "uci" and the start-up line)
 constexpr std::string_view EngineName = "Phalanx BB";
-constexpr std::string_view version    = "1.0";
+constexpr std::string_view version    = "1.0.1";
 
 // Our fancy logging facility. The trick here is to replace cin.rdbuf() and
 // cout.rdbuf() with two Tie objects that tie cin and cout to a file stream. We
